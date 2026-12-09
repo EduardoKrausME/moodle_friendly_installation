@@ -46,11 +46,19 @@ class CronSchedule {
             return ["* * * * *", 'test "$(( $(/usr/bin/date +\%s) / 60 \% 50 ))" -eq ' . $phase . ' && '];
         }
         if ($interval < 60) {
-            return [implode(",", range($phase, 59, $interval)) . " * * * *", ""];
+            $minutes = [];
+            for ($minute = $phase; $minute < 60; $minute += $interval) {
+                $minutes[] = $minute;
+            }
+            return [implode(",", $minutes) . " * * * *", ""];
         }
         $minute = $phase % 60;
-        $hours = $interval === 60 ? "*" : implode(",", range(intdiv($phase, 60), 23, intdiv($interval, 60)));
-        return ["{$minute} {$hours} * * *", ""];
+        $hours = [];
+        for ($hour = intdiv($phase, 60); $hour < 24; $hour += intdiv($interval, 60)) {
+            $hours[] = $hour;
+        }
+        $hourfield = $interval === 60 ? "*" : implode(",", $hours);
+        return ["{$minute} {$hourfield} * * *", ""];
     }
 
     /** Render from validated components, preserving the existing PHP CLI and user. */
