@@ -223,8 +223,9 @@ class JobManager {
                     return;
                 }
             }
+            $id = self::newId();
             $result = [
-                "id" => self::newId(),
+                "id" => $id,
                 "type" => "cron_schedule",
                 "status" => "pending",
                 "domain" => $domain,
@@ -232,6 +233,7 @@ class JobManager {
                 "created_at" => now_iso(),
                 "updated_at" => now_iso(),
                 "created_by" => Auth::user()["username"] ?? "system",
+                "log_file" => app_config_path("/data/logs") . "/cron-schedule-{$id}.log",
             ];
             $jobs[] = $result;
             JsonStorage::write($jobsfile, $jobs);
