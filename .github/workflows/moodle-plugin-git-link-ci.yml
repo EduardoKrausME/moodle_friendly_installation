@@ -12,6 +12,10 @@ on:
       - 'public/assets/style.css'
       - 'public/app/lang/**'
       - 'public/app/JobManager.php'
+      - 'public/app/CronSchedule.php'
+      - 'bin/cron-moodle_schedule.php'
+      - 'tests/moodle-cron-schedule.test.php'
+      - 'tests/job-operation-label.test.php'
       - 'public/details.php'
       - 'public/app/templates/page/details.mustache'
       - 'public/app/bootstrap.php'
@@ -33,6 +37,10 @@ on:
       - 'public/assets/style.css'
       - 'public/app/lang/**'
       - 'public/app/JobManager.php'
+      - 'public/app/CronSchedule.php'
+      - 'bin/cron-moodle_schedule.php'
+      - 'tests/moodle-cron-schedule.test.php'
+      - 'tests/job-operation-label.test.php'
       - 'public/details.php'
       - 'public/app/templates/page/details.mustache'
       - 'public/app/bootstrap.php'
@@ -62,6 +70,9 @@ jobs:
           php -l public/details.php
           php -l public/app/bootstrap.php
           php -l bin/cron-root-runner.php
+          php -l public/app/CronSchedule.php
+          php -l bin/cron-moodle_schedule.php
+          php -l tests/moodle-cron-schedule.test.php
           php -l tests/moodle-plugin-upgrade.test.php
           php -l tests/moodle-plugin-git-link.test.php
       - name: Test linking existing plugins without overwriting FTP files
@@ -70,3 +81,8 @@ jobs:
         run: php tests/moodle-plugin-git-update.test.php
       - name: Recheck existing upgrade tests
         run: php tests/moodle-plugin-upgrade.test.php
+
+      - name: Test Moodle cron scheduling
+        run: php tests/moodle-cron-schedule.test.php
+      - name: Test job operation labels
+        run: php tests/job-operation-label.test.php

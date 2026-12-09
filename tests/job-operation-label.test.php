@@ -21,6 +21,7 @@ $cases = [
     [["type" => "app_build"], "operation_app", []],
     [["type" => "app_build", "package_name" => "Example"], "operation_app_package", ["package" => "Example"]],
     [["type" => "resource_usage"], "operation_resources", []],
+    [["type" => "cron_schedule"], "operation_cron_schedule", []],
     [["type" => "server_control", "control" => "cache", "enabled" => true], "operation_cache_enable", []],
     [["type" => "server_control", "control" => "cache", "enabled" => false], "operation_cache_disable", []],
     [["type" => "server_control"], "operation_server", []],

@@ -107,6 +107,7 @@ try {
             "app_build" => "cron-app_build.php",
             "resource_usage" => "cron-resource_usage.php",
             "plugin_upgrade" => "cron-plugin_upgrade.php",
+            "cron_schedule" => "cron-moodle_schedule.php",
             "cleanup_failed_installation" => "cron-cleanup_failed_installation.php",
         ];
         $jobtype = $job["type"];
