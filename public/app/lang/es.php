@@ -294,7 +294,7 @@ return [
     ],
     "cron_schedule" => [
         "heading" => "Configurar la frecuencia de CRON",
-        "description" => "En producción, la CRON de Moodle debe ejecutarse cada minuto. En entornos de pruebas pueden usarse intervalos mayores. Por encima de 5 minutos, se elige un horario aleatorio al cambiar la frecuencia para distribuir la carga entre los sitios Moodle.",
+        "description" => "En producción, la CRON de Moodle debe ejecutarse cada minuto. En entornos de pruebas, esta frecuencia no es necesaria, ya que la ejecución de la CRON puede consumir muchos recursos del servidor. Cuando un Moodle de pruebas comparte servidor con entornos de producción, o cuando hay varias instalaciones de Moodle en el mismo servidor, ejecutar todas las tareas CRON cada minuto puede comprometer recursos esenciales para los entornos de producción. Para intervalos superiores a 5 minutos, se elige un horario aleatorio al cambiar la configuración, distribuyendo la carga entre las instalaciones y evitando picos de consumo de recursos causados por ejecuciones simultáneas.",
         "frequency" => "Frecuencia de CRON",
         "minutes" => "{{count}} min",
         "hours" => "{{count}} h",

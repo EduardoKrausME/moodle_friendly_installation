@@ -131,6 +131,10 @@ function details_page_context(
     $siteidentity = is_array($site["course_identity"] ?? null) ? $site["course_identity"] : [];
     $appsettings = AppManager::getSettings($site);
     $appfiles = AppManager::buildFiles($domain);
+    $wwwroot = "";
+    if (!empty($config["wwwroot"])) {
+        $wwwroot = $config["wwwroot"];
+    }
     $cron = CronSchedule::read($domain);
     $cronjob = null;
     foreach (JobManager::all() as $job) {
@@ -170,7 +174,7 @@ function details_page_context(
         "app_exist" => file_exists("../app-MoodleMobile-V2/config.xml"),
         "app_manage_url" => "/app_manager.php?domain=" . urlencode($domain),
         "app_preview_url" => "/app-preview/preview.php?package_name=" . urlencode($appsettings["package_name"]) .
-            "&wwwroot=" . urlencode($config["wwwroot"]) .
+            "&wwwroot=" . urlencode($wwwroot) .
             "&domain=" . urlencode($domain),
         "app_package_uid" => $appsettings["package_uid"] ?? "",
         "app_package_name" => $appsettings["package_name"] ?? "",

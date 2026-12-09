@@ -296,7 +296,7 @@ return [
     ],
     "cron_schedule" => [
         "heading" => "Configure CRON frequency",
-        "description" => "In production, Moodle CRON must run every minute. Staging environments can use longer intervals. Above 5 minutes, a random schedule is selected when the frequency changes to distribute load across Moodle sites.",
+        "description" => "In production, Moodle CRON must run every minute. Staging environments do not require this frequency, as CRON can consume significant server resources. When a staging Moodle site shares a server with production environments, or when several Moodle installations run on the same server, running all CRON jobs every minute can consume resources essential to production environments. For intervals longer than 5 minutes, a random schedule is selected when the configuration changes, distributing load across installations and avoiding resource usage spikes caused by simultaneous executions.",
         "frequency" => "CRON frequency",
         "minutes" => "{{count}} min",
         "hours" => "{{count}} h",

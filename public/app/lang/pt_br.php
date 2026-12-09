@@ -296,7 +296,7 @@ return [
     ],
     "cron_schedule" => [
         "heading" => "Configurar o tempo da CRON",
-        "description" => "Em produção, a CRON do Moodle deve ser executada a cada minuto. Em ambientes de homologação, podem ser usados intervalos maiores. Acima de 5 minutos, um horário aleatório é definido ao alterar a frequência para distribuir a carga entre os Moodles.",
+        "description" => "Em produção, a CRON do Moodle deve ser executada a cada minuto. Em ambientes de homologação, essa frequência não é necessária, pois a execução da CRON pode consumir muitos recursos do servidor. Quando um Moodle de homologação compartilha o mesmo servidor com ambientes de produção, ou quando existem várias instalações do Moodle no mesmo servidor, executar todas as CRONs a cada minuto pode comprometer recursos essenciais para os ambientes de produção. Para frequências superiores a 5 minutos, um horário aleatório é definido ao alterar a configuração, distribuindo a carga entre as instalações e evitando picos de consumo de recursos causados por execuções simultâneas.",
         "frequency" => "Frequência da CRON",
         "minutes" => "{{count}} min",
         "hours" => "{{count}} h",
