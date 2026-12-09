@@ -52,7 +52,13 @@
                             <h2>{{domain}}</h2>
                         {{/has_site_identity}}
                     </div>
-                    {{{status_badge}}}
+                    <div style="display:flex; flex-direction:column; align-items:flex-end; gap:4px; flex-shrink:0;">
+                        {{{status_badge}}}
+                        {{#show_cron_interval}}
+                            <small class="badge warning" title="{{cron_interval_tooltip}}" tabindex="0"
+                                   style="cursor:help;">{{cron_interval_label}}</small>
+                        {{/show_cron_interval}}
+                    </div>
                 </div>
                 <a class="button secondary" href="{{details_url}}">{{details_label}}</a>
             </article>
