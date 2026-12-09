@@ -22,6 +22,7 @@ require_once __DIR__ . "/Auth.php";
 require_once __DIR__ . "/PanelDomainManager.php";
 require_once __DIR__ . "/Validator.php";
 require_once __DIR__ . "/JobManager.php";
+require_once __DIR__ . "/CronSchedule.php";
 require_once __DIR__ . "/SiteManager.php";
 require_once __DIR__ . "/MoodleManager.php";
 require_once __DIR__ . "/ResourceUsageManager.php";

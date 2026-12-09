@@ -25,6 +25,7 @@ class JobManager {
                 ? I18n::get("jobs.operation_app_package", ["package" => $package])
                 : I18n::get("jobs.operation_app"),
             "resource_usage" => I18n::get("jobs.operation_resources"),
+            "cron_schedule" => I18n::get("jobs.operation_cron_schedule"),
             "server_control" => ($job["control"] ?? "") === "cache" && isset($job["enabled"])
                 ? I18n::get($job["enabled"] ? "jobs.operation_cache_enable" : "jobs.operation_cache_disable")
                 : I18n::get("jobs.operation_server"),
@@ -192,6 +193,45 @@ class JobManager {
                 "updated_at" => now_iso(),
                 "created_by" => Auth::user()["username"] ?? "system",
                 "log_file" => app_config_path("/data/logs") . "/plugin-upgrade-{$domain}-" . date("Ymd-His") . ".log",
+            ];
+            $jobs[] = $result;
+            JsonStorage::write($jobsfile, $jobs);
+            self::fixSharedStoragePermissions($jobsfile);
+            $created = true;
+        });
+        if ($created) {
+            self::writeQueueFile($result);
+        }
+        return $result;
+    }
+
+    /** Queue one cron change per site, using the existing serialized job storage. */
+    public static function createCronScheduleJob(string $domain, int $interval): array {
+        if (!CronSchedule::validDomain($domain) || !in_array($interval, CronSchedule::INTERVALS, true)) {
+            throw new \InvalidArgumentException("Invalid Moodle domain or cron interval.");
+        }
+        $jobsfile = app_config_path("/data/jobs.json");
+        $result = null;
+        $created = false;
+        self::withJobsLock(static function() use ($jobsfile, $domain, $interval, &$result, &$created): void {
+            $jobs = JsonStorage::read($jobsfile);
+            foreach ($jobs as $existing) {
+                if (($existing["type"] ?? "") === "cron_schedule"
+                    && ($existing["domain"] ?? "") === $domain
+                    && in_array(($existing["status"] ?? ""), ["pending", "running"], true)) {
+                    $result = $existing;
+                    return;
+                }
+            }
+            $result = [
+                "id" => self::newId(),
+                "type" => "cron_schedule",
+                "status" => "pending",
+                "domain" => $domain,
+                "interval" => $interval,
+                "created_at" => now_iso(),
+                "updated_at" => now_iso(),
+                "created_by" => Auth::user()["username"] ?? "system",
             ];
             $jobs[] = $result;
             JsonStorage::write($jobsfile, $jobs);
@@ -541,7 +581,7 @@ class JobManager {
                 continue;
             }
 
-            if (in_array($type, ["app_build", "plugin_upgrade"], true) && $status == "pending") {
+            if (in_array($type, ["app_build", "plugin_upgrade", "cron_schedule"], true) && $status == "pending") {
                 $foregroundjobs[] = $job;
                 continue;
             }

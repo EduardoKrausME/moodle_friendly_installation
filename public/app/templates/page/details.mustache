@@ -231,6 +231,35 @@
 
 
 
+<div class="card full-card">
+    <h2>{{i18n.cron_schedule.heading}}</h2>
+    <p class="card-subtitle">{{i18n.cron_schedule.description}}</p>
+    {{#cron_available}}
+        <form method="post" class="form">
+            <input type="hidden" name="csrf_token" value="{{csrf_token}}">
+            <input type="hidden" name="action" value="configure_cron">
+            <label for="cron-interval">{{i18n.cron_schedule.frequency}}</label>
+            <select id="cron-interval" name="cron_interval" {{^cron_can_save}}disabled{{/cron_can_save}}>
+                {{#cron_options}}
+                    <option value="{{value}}" {{#selected}}selected{{/selected}}>{{label}}</option>
+                {{/cron_options}}
+            </select>
+            {{#cron_can_save}}
+                <div><button type="submit" class="button">{{i18n.actions.save}}</button></div>
+            {{/cron_can_save}}
+        </form>
+        {{#cron_pending}}
+            <p>{{i18n.cron_schedule.pending}}</p>
+        {{/cron_pending}}
+    {{/cron_available}}
+    {{^cron_available}}
+        <p>{{i18n.cron_schedule.unavailable}}</p>
+    {{/cron_available}}
+    {{#cron_has_job}}
+        <p><a href="{{cron_job_url}}">{{i18n.cron_schedule.last_job}}</a> {{{cron_job_badge}}}</p>
+    {{/cron_has_job}}
+</div>
+
 {{^stats_warning}}
 <div class="details-grid">
         <div class="card full-card">

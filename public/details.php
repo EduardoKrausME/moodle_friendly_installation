@@ -2,6 +2,7 @@
 
 use app\AppManager;
 use app\Auth;
+use app\CronSchedule;
 use app\JobManager;
 use app\ResourceUsageManager;
 use app\SiteManager;
@@ -50,6 +51,22 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
         $message = isset($_POST["message"]) && is_string($_POST["message"]) ? $_POST["message"] : null;
         $result = SiteManager::setMoodleEnabled($site, $enabled, $message);
         $_SESSION["flash"] = $result["message"] ?? t("details.action_done");
+        redirect_to("/details.php?domain=" . urlencode($domain));
+    }
+
+    if ($action === "configure_cron") {
+        $interval = $_POST["cron_interval"] ?? null;
+        if (!is_string($interval) || !in_array($interval, array_map("strval", CronSchedule::INTERVALS), true)
+            || empty($site["installation_complete"]) || CronSchedule::read($domain) === null) {
+            $_SESSION["flash"] = t("cron_schedule.invalid");
+        } else {
+            try {
+                $job = JobManager::createCronScheduleJob($domain, (int) $interval);
+                $_SESSION["flash"] = t("cron_schedule.queued", ["id" => $job["id"]]);
+            } catch (Throwable $e) {
+                $_SESSION["flash"] = t("cron_schedule.queue_failed");
+            }
+        }
         redirect_to("/details.php?domain=" . urlencode($domain));
     }
 
@@ -114,6 +131,26 @@ function details_page_context(
     $siteidentity = is_array($site["course_identity"] ?? null) ? $site["course_identity"] : [];
     $appsettings = AppManager::getSettings($site);
     $appfiles = AppManager::buildFiles($domain);
+    $cron = CronSchedule::read($domain);
+    $cronjob = null;
+    foreach (JobManager::all() as $job) {
+        if (($job["type"] ?? "") === "cron_schedule" && ($job["domain"] ?? "") === $domain) {
+            $cronjob = $job;
+            break;
+        }
+    }
+    $cronpending = in_array($cronjob["status"] ?? "", ["pending", "running"], true);
+    $cronoptions = [];
+    foreach (CronSchedule::INTERVALS as $interval) {
+        $cronoptions[] = [
+            "value" => $interval,
+            "label" => $interval < 60
+                ? t("cron_schedule.minutes", ["count" => $interval])
+                : ($interval === 60 ? t("cron_schedule.minutes", ["count" => 60])
+                    : t("cron_schedule.hours", ["count" => intdiv($interval, 60)])),
+            "selected" => ($cron["interval"] ?? null) === $interval,
+        ];
+    }
 
     return [
         "domain" => $domain,
@@ -183,7 +220,14 @@ function details_page_context(
         "feature_flags" => details_feature_flags($featureflags),
         "has_feature_flags" => !empty($featureflags),
         "resources" => details_resource_usage($resources, $resourcejob),
-        "should_refresh" => $resourcejob !== null,
+        "should_refresh" => $resourcejob !== null || $cronpending,
+        "cron_available" => $cron !== null && !empty($site["installation_complete"]),
+        "cron_pending" => $cronpending,
+        "cron_can_save" => $cron !== null && !empty($site["installation_complete"]) && !$cronpending,
+        "cron_options" => $cronoptions,
+        "cron_has_job" => $cronjob !== null,
+        "cron_job_url" => $cronjob === null ? "" : "/jobs.php?job=" . rawurlencode($cronjob["id"]),
+        "cron_job_badge" => $cronjob === null ? "" : status_badge($cronjob["status"]),
         "file_rows" => [
             details_info_row("Base", $site["base_dir"] ?? ""),
             details_info_row("Moodle", $site["moodle_dir"] ?? ""),

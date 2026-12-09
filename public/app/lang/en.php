@@ -294,6 +294,19 @@ return [
         "memory_usage" => "RAM usage",
         "unavailable" => "Unavailable",
     ],
+    "cron_schedule" => [
+        "heading" => "Configure CRON frequency",
+        "description" => "In production, Moodle CRON must run every minute. Staging environments can use longer intervals. Above 5 minutes, a random schedule is selected when the frequency changes to distribute load across Moodle sites.",
+        "frequency" => "CRON frequency",
+        "minutes" => "{{count}} min",
+        "hours" => "{{count}} h",
+        "pending" => "CRON change pending. The frequency displayed is the one currently configured.",
+        "unavailable" => "This Moodle CRON cannot be edited from the panel. Check whether installation is complete and the file was created by the installer.",
+        "last_job" => "Last request",
+        "invalid" => "Invalid frequency or unavailable CRON.",
+        "queued" => "CRON change requested (job {{id}}).",
+        "queue_failed" => "Could not request the CRON change.",
+    ],
     "details" => [
         "open_management" => "Open management",
         "not_found_title" => "Moodle not found",
@@ -379,6 +392,7 @@ return [
         "queued" => "Installation queued. The root CRON will run job {id}.",
     ],
     "jobs" => [
+        "operation_cron_schedule" => "Configure Moodle CRON",
         "operation" => "Operation",
         "operation_install" => "Moodle installation",
         "operation_install_branch" => "Moodle installation ({branch})",
