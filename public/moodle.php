@@ -1,6 +1,7 @@
 <?php
 
 use app\Auth;
+use app\CronSchedule;
 use app\ResourceUsageManager;
 use app\SiteManager;
 
@@ -15,6 +16,13 @@ $sites = array_map(static function(array $site): array {
         ? SiteManager::courseIdentity($site)
         : ["fullname" => "", "shortname" => "", "available" => false];
 
+    $cron = $installationcomplete ? CronSchedule::read($domain) : null;
+    $interval = (int) ($cron["interval"] ?? 0);
+    $cronlabel = $interval >= 60 ? intdiv($interval, 60) . "h" : $interval . "m";
+    $cronfrequency = $interval >= 60
+        ? t("cron_schedule.hours", ["count" => intdiv($interval, 60)])
+        : t("cron_schedule.minutes", ["count" => $interval]);
+
     return [
         "domain" => $domain,
         "has_site_identity" => !empty($identity["available"]),
@@ -27,6 +35,10 @@ $sites = array_map(static function(array $site): array {
             : ($site["installation_job_url"] ?? "/jobs.php"),
         "details_label" => t($installationcomplete ? "actions.view_details" : "jobs.open_job"),
         "status_badge" => status_badge((string) ($site["status"] ?? "active")),
+        "show_cron_interval" => $interval > 1,
+        "cron_interval_label" => $cronlabel,
+        "cron_interval_tooltip" => t("cron_schedule.frequency") . ": " . $cronfrequency
+            . ". " . t("cron_schedule.description"),
         "has_resource_usage" => !empty($resources),
         "resource_usage" => !empty($resources)
             ? ResourceUsageManager::formatBytes((int) ($resources["total_bytes"] ?? 0))
