@@ -35,7 +35,7 @@
 
 <section class="server-overview" aria-labelledby="server-overview-title">
     <div class="server-overview-grid">
-        <article class="server-stat-card is-storage">
+        <a class="server-stat-card is-storage" href="#environment-health">
             <div class="server-stat-heading">
                 <span class="server-stat-icon" aria-hidden="true">
                     <svg viewBox="0 0 24 24" role="img">
@@ -56,7 +56,7 @@
                 <span><b>{{{i18n.server.free}}}</b>{{server.disk.free}}</span>
                 <span><b>{{{i18n.server.usage}}}</b>{{server.disk.percent}}</span>
             </div>
-        </article>
+        </a>
 
         <article class="server-stat-card is-memory">
             <div class="server-stat-heading">
@@ -141,7 +141,7 @@
             </span>
         </article>
 
-        <article class="server-stat-card is-users">
+        <a class="server-stat-card is-users" href="#environment-health">
             <div class="server-stat-heading">
                 <span class="server-stat-icon" aria-hidden="true">
                     <svg viewBox="0 0 24 24" role="img">
@@ -158,9 +158,9 @@
             <span class="server-stat-caption">
                 {{{i18n.dashboard.all_environments}}}
             </span>
-        </article>
+        </a>
 
-        <article class="server-stat-card is-active">
+        <a class="server-stat-card is-active" href="#environment-health">
             <div class="server-stat-heading">
                 <span class="server-stat-icon" aria-hidden="true">
                     <svg viewBox="0 0 24 24" role="img">
@@ -177,7 +177,7 @@
             <span class="server-stat-caption">
                 {{{i18n.dashboard.all_environments}}}
             </span>
-        </article>
+        </a>
 
         <article class="server-stat-card is-online">
             <div class="server-stat-heading">
@@ -270,7 +270,7 @@
     </article>
 </section>
 
-<article class="dashboard-panel environments-panel">
+<article class="dashboard-panel environments-panel" id="environment-health">
     <header class="panel-heading">
         <div><h2>{{{i18n.dashboard.environment_health}}}</h2>
             <p>{{{i18n.dashboard.environment_health_intro}}}</p></div>

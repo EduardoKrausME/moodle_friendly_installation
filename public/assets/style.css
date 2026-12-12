@@ -2872,6 +2872,21 @@ body.auth-page.onboarding-page {
   --server-border: #BBF7D0;
 }
 
+a.server-stat-card {
+  color: inherit;
+}
+a.server-stat-card:hover {
+  border-color: var(--server-accent);
+}
+a.server-stat-card:focus-visible {
+  outline: 2px solid var(--server-accent);
+  outline-offset: 3px;
+}
+
+#environment-health {
+  scroll-margin-top: 24px;
+}
+
 .server-stat-heading {
   position: relative;
   z-index: 1;
