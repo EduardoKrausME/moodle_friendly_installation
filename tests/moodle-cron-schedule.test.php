@@ -65,4 +65,61 @@ try {
     // Expected.
 }
 
+// Exercise persistent cache handling without modifying the real system crontab.
+$dir = sys_get_temp_dir() . "/moodle-cron-cache-" . bin2hex(random_bytes(8));
+checkCron(mkdir($dir, 0700), "Create test directory");
+$file = $dir . "/cron";
+$cache = $dir . "/schedule.json";
+$readFile = new ReflectionMethod(CronSchedule::class, "readFile");
+$writeCache = new ReflectionMethod(CronSchedule::class, "writeCache");
+$invalidate = new ReflectionMethod(CronSchedule::class, "invalidateCacheFile");
+try {
+    $initial = ["interval" => 10, "phase" => 3, "user" => "www-data", "php" => "/usr/bin/php8.4"];
+    $writeCache->invoke(null, $cache, ["ino" => 1], $initial);
+    checkCron(is_file($cache), "Persistent cache written");
+    $saved = json_decode(file_get_contents($cache), true);
+    checkCron($saved["schedule"] === $initial && $saved["expires"] > time(), "Cache envelope");
+    $invalidate->invoke(null, $cache);
+    checkCron(!file_exists($cache), "Cache deleted");
+    $invalidate->invoke(null, $cache);
+
+    // The real reader accepts only root-owned files. CI runs this fixture as root.
+    if (function_exists("posix_geteuid") && posix_geteuid() === 0) {
+        file_put_contents($file, CronSchedule::render($domain, "www-data", "/usr/bin/php8.4", 10, 3));
+        chmod($file, 0644);
+        checkCron($readFile->invoke(null, $domain, $file, $cache) === $initial, "Cold cache");
+        checkCron(is_file($cache), "Reader populated cache");
+        $saved = json_decode(file_get_contents($cache), true);
+        $saved["expires"] = time() + 30;
+        file_put_contents($cache, json_encode($saved));
+        checkCron($readFile->invoke(null, $domain, $file, $cache) === $initial, "Warm cache");
+        checkCron(json_decode(file_get_contents($cache), true)["expires"] === $saved["expires"], "Cache hit did not rewrite");
+        $saved["expires"] = time() - 1;
+        file_put_contents($cache, json_encode($saved));
+        checkCron($readFile->invoke(null, $domain, $file, $cache) === $initial, "Expired cache");
+        checkCron(json_decode(file_get_contents($cache), true)["expires"] > time(), "Expired cache refreshed");
+
+        file_put_contents($cache, "{invalid");
+        checkCron($readFile->invoke(null, $domain, $file, $cache) === $initial, "Corrupt cache rebuilt");
+        $saved = json_decode(file_get_contents($cache), true);
+        $saved["schedule"]["interval"] = 60;
+        file_put_contents($cache, json_encode($saved));
+        checkCron($readFile->invoke(null, $domain, $file, null) === $initial, "Uncached privileged read");
+
+        file_put_contents($dir . "/new", CronSchedule::render($domain, "www-data", "/usr/bin/php8.4", 20, 17));
+        chmod($dir . "/new", 0644);
+        rename($dir . "/new", $file);
+        checkCron($readFile->invoke(null, $domain, $file, $cache)["interval"] === 20, "Atomic replacement invalidates fingerprint");
+        chmod($file, 0666);
+        checkCron($readFile->invoke(null, $domain, $file, $cache) === null && !file_exists($cache), "Unsafe source invalidates cache");
+        unlink($file);
+        checkCron($readFile->invoke(null, $domain, $file, $cache) === null, "Missing source");
+    }
+} finally {
+    foreach (glob($dir . "/*") ?: [] as $fixture) {
+        unlink($fixture);
+    }
+    rmdir($dir);
+}
+
 echo "Moodle cron schedule tests OK\n";

@@ -104,19 +104,96 @@ class CronSchedule {
         return ["interval" => $interval, "phase" => $phase, "user" => $matches[1], "php" => $matches[2]];
     }
 
-    /** Read the effective on-disk schedule; never claim a queued change is applied. */
+    /** Cache only the panel's view; root must never trust web-writable data. */
+    private const CACHE_TTL = 60;
+
+    private static function cachePath(string $domain): ?string {
+        $root = realpath(dirname(__DIR__, 2));
+        if ($root === false) {
+            return null;
+        }
+        $dir = $root . "/data/runtime";
+        // Do not follow redirected runtime directories, especially when invalidating as root.
+        if (realpath($dir) !== $dir) {
+            return null;
+        }
+        return $dir . "/cron-schedule-" . hash("sha256", $domain) . ".json";
+    }
+
+    /** Read the effective schedule, reusing parsed values across panel requests. */
     public static function read(string $domain): ?array {
         if (!self::validDomain($domain)) {
             return null;
         }
-        $file = self::path($domain);
+        $cache = PHP_SAPI === "cli" || (function_exists("posix_geteuid") && posix_geteuid() === 0)
+            ? null : self::cachePath($domain);
+        return self::readFile($domain, self::path($domain), $cache);
+    }
+
+    private static function readFile(string $domain, string $file, ?string $cache): ?array {
         clearstatcache(true, $file);
-        if (is_link($file) || !is_file($file) || !is_readable($file)
-            || fileowner($file) !== 0 || (fileperms($file) & 0022) !== 0) {
+        $stat = @lstat($file);
+        if ($stat === false || ($stat["mode"] & 0170000) !== 0100000 || $stat["uid"] !== 0
+            || ($stat["mode"] & 0022) !== 0 || !is_readable($file)) {
+            self::invalidateCacheFile($cache);
             return null;
         }
-        $content = file_get_contents($file);
-        return is_string($content) ? self::parse($domain, $content) : null;
+
+        // An atomic replacement changes the inode, even within the same second.
+        $fingerprint = array_intersect_key($stat, array_flip(["dev", "ino", "mode", "uid", "gid", "size", "mtime", "ctime"]));
+        if ($cache !== null && !is_link($cache) && is_file($cache)) {
+            $raw = @file_get_contents($cache);
+            $saved = is_string($raw) ? json_decode($raw, true) : null;
+            if (is_array($saved) && ($saved["fingerprint"] ?? null) === $fingerprint
+                && is_int($saved["expires"] ?? null) && $saved["expires"] > time()
+                && is_array($saved["schedule"] ?? null)) {
+                $schedule = $saved["schedule"];
+                if (is_int($schedule["interval"] ?? null) && in_array($schedule["interval"], self::INTERVALS, true)
+                    && is_int($schedule["phase"] ?? null) && $schedule["phase"] >= 0
+                    && $schedule["phase"] < $schedule["interval"]
+                    && ($schedule["interval"] > 5 || $schedule["phase"] === 0)
+                    && is_string($schedule["user"] ?? null) && is_string($schedule["php"] ?? null)) {
+                    return $schedule;
+                }
+            }
+        }
+
+        $content = @file_get_contents($file);
+        $schedule = is_string($content) ? self::parse($domain, $content) : null;
+        if ($schedule === null) {
+            self::invalidateCacheFile($cache);
+        } else if ($cache !== null) {
+            self::writeCache($cache, $fingerprint, $schedule);
+        }
+        return $schedule;
+    }
+
+    private static function writeCache(string $cache, array $fingerprint, array $schedule): void {
+        // Cache failures must not prevent displaying a valid on-disk schedule.
+        $json = json_encode(["fingerprint" => $fingerprint, "expires" => time() + self::CACHE_TTL, "schedule" => $schedule]);
+        if ($json === false || !is_writable(dirname($cache))) {
+            return;
+        }
+        $temporary = @tempnam(dirname($cache), ".cron-schedule-");
+        if ($temporary === false) {
+            return;
+        }
+        try {
+            if (dirname($temporary) === dirname($cache) && @file_put_contents($temporary, $json) === strlen($json)) {
+                @rename($temporary, $cache);
+            }
+        } finally {
+            if (is_file($temporary)) {
+                @unlink($temporary);
+            }
+        }
+    }
+
+    private static function invalidateCacheFile(?string $cache): void {
+        if ($cache !== null) {
+            @unlink($cache);
+            clearstatcache(true, $cache);
+        }
     }
 
     /** Called only by the existing root runner, with a validated queued interval. */
@@ -124,7 +201,8 @@ class CronSchedule {
         if (!in_array($interval, self::INTERVALS, true)) {
             throw new InvalidArgumentException("Invalid cron interval.");
         }
-        $current = self::read($domain);
+        $file = self::path($domain);
+        $current = self::readFile($domain, $file, null);
         if ($current === null) {
             throw new RuntimeException("Moodle cron file is missing, unsafe or not managed by this installer.");
         }
@@ -133,7 +211,6 @@ class CronSchedule {
         }
         $phase = self::randomPhase($interval);
         $content = self::render($domain, $current["user"], $current["php"], $interval, $phase);
-        $file = self::path($domain);
         $temporary = tempnam(dirname($file), ".moodle-cron-");
         if ($temporary === false) {
             throw new RuntimeException("Cannot create temporary Moodle cron file.");
@@ -148,8 +225,9 @@ class CronSchedule {
                 unlink($temporary);
             }
         }
+        self::invalidateCacheFile(self::cachePath($domain));
         clearstatcache(true, $file);
-        $updated = self::read($domain);
+        $updated = self::readFile($domain, $file, null);
         if ($updated === null || $updated["interval"] !== $interval || $updated["phase"] !== $phase) {
             throw new RuntimeException("Cannot verify updated Moodle cron file.");
         }

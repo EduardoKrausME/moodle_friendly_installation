@@ -1,0 +1,28 @@
+name: Moodle cron schedule
+
+on:
+  push:
+    paths:
+      - "public/app/CronSchedule.php"
+      - "tests/moodle-cron-schedule.test.php"
+      - ".github/workflows/moodle-cron-schedule-ci.yml"
+  pull_request:
+    paths:
+      - "public/app/CronSchedule.php"
+      - "tests/moodle-cron-schedule.test.php"
+      - ".github/workflows/moodle-cron-schedule-ci.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  cron-schedule:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Lint cron schedule
+        run: |
+          php -l public/app/CronSchedule.php
+          php -l tests/moodle-cron-schedule.test.php
+      - name: Test root-owned cron fixtures and cache
+        run: sudo "$(command -v php)" tests/moodle-cron-schedule.test.php
